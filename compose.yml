@@ -1,0 +1,92 @@
+name: transitflow
+services:
+  auth-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: transitflow_auth
+      POSTGRES_USER: transitflow
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Run python scripts/setup_env.py}
+    volumes:
+      - auth-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transitflow -d transitflow_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  transport-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: transitflow_transport
+      POSTGRES_USER: transitflow
+      POSTGRES_PASSWORD: ${TRANSPORT_DB_PASSWORD:?Run python scripts/setup_env.py}
+    volumes:
+      - transport-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transitflow -d transitflow_transport"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Run python scripts/setup_env.py}"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  auth-service:
+    build: ./auth-service
+    depends_on:
+      auth-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      AUTH_DB_URL: jdbc:postgresql://auth-db:5432/transitflow_auth
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64:?Run python scripts/setup_env.py}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Run python scripts/setup_env.py}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run python scripts/setup_env.py}
+      TZ: Africa/Casablanca
+  transport-service:
+    build: ./transport-service
+    depends_on:
+      transport-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    environment:
+      TRANSPORT_DB_URL: jdbc:postgresql://transport-db:5432/transitflow_transport
+      TRANSPORT_DB_PASSWORD: ${TRANSPORT_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      JWT_SECRET_BASE64: ${JWT_SECRET_BASE64}
+      AUTH_SERVICE_URL: http://auth-service:8082
+      FARE_PER_SEGMENT: ${FARE_PER_SEGMENT:-40.00}
+      TZ: Africa/Casablanca
+  api-gateway:
+    build: ./api-gateway
+    depends_on:
+      auth-service:
+        condition: service_started
+      transport-service:
+        condition: service_started
+    environment:
+      AUTH_SERVICE_URL: http://auth-service:8082
+      TRANSPORT_SERVICE_URL: http://transport-service:8081
+  frontend:
+    build: ./frontend
+    depends_on:
+      - api-gateway
+    ports:
+      - "127.0.0.1:5173:80"
+volumes:
+  auth-db:
+  transport-db:
+  redis-data:

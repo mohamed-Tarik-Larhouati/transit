@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@layer components {
+  .container {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+.tf-page{max-width:1120px;margin:0 auto;padding:2rem 1.25rem;min-height:100vh;color:#172033}
+.tf-heading{font-size:1.8rem;font-weight:750;margin:1.5rem 0}
+.tf-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:1.25rem}
+.tf-input{display:block;width:100%;padding:.65rem .8rem;background:#fff;border:1px solid #cbd5e1;border-radius:8px;margin-top:.35rem;color:#172033}
+.tf-button{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#4f46e5;color:#fff;padding:.65rem 1rem;font-weight:650;cursor:pointer}
+.tf-button:disabled{opacity:.5;cursor:not-allowed}
+.tf-error{padding:.75rem;background:#fee2e2;color:#991b1b;border-radius:8px;margin:.5rem 0}
+.tf-table{width:100%;text-align:left;border-collapse:collapse}
+.tf-table td,.tf-table th{padding:.75rem;border-bottom:1px solid #e2e8f0}
+@media print{button, a{display:none!important}.tf-panel{break-inside:avoid}}

@@ -1,0 +1,15 @@
+import {useState,type FormEvent} from "react";
+import {useMutation,useQuery,useQueryClient} from "@tanstack/react-query";
+import {apiClient,errorText} from "../../core/api/api-client";
+import type {TripResponse,ScheduleResponse} from "../../types/transport.types";
+export default function TripsPage(){
+ const [scheduleId,setSchedule]=useState(""),[date,setDate]=useState(""),[minutes,setMinutes]=useState(45);const qc=useQueryClient();
+ const schedules=useQuery({queryKey:["schedules"],queryFn:async()=>(await apiClient.get<ScheduleResponse[]>("/api/v1/schedules")).data});
+ const trips=useQuery({queryKey:["trips"],queryFn:async()=>(await apiClient.get<TripResponse[]>("/api/v1/trips")).data});
+ const gen=useMutation({mutationFn:()=>apiClient.post("/api/v1/trips/generate",{scheduleId,date,minutesPerSegment:minutes}),onSuccess:()=>qc.invalidateQueries({queryKey:["trips"]})});
+ const status=useMutation({mutationFn:({id,status}:{id:string;status:string})=>apiClient.patch(`/api/v1/trips/${id}/status`,{status}),onSuccess:()=>qc.invalidateQueries({queryKey:["trips"]})});
+ function submit(e:FormEvent){e.preventDefault();gen.mutate();}
+ return <div><h1 className="tf-heading">Trips</h1><form className="tf-panel mb-5" onSubmit={submit}><h2 className="text-xl font-bold">Generate daily departures</h2><p className="text-slate-500 text-sm mb-4">Select an active schedule, date, and estimated minutes per route segment. Generated trips use all line stations.</p><div className="grid md:grid-cols-3 gap-3"><label>Schedule<select required className="tf-input" value={scheduleId} onChange={e=>setSchedule(e.target.value)}><option value="">Select</option>{schedules.data?.filter(s=>s.status==="ACTIVE").map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><label>Travel date<input type="date" required className="tf-input" value={date} onChange={e=>setDate(e.target.value)}/></label><label>Minutes per segment<input type="number" required min={1} max={240} className="tf-input" value={minutes} onChange={e=>setMinutes(Number(e.target.value))}/></label></div><button className="tf-button mt-4" disabled={gen.isPending}>Generate trips</button>{gen.isSuccess&&<p className="text-green-700">{gen.data.data.length} trips created.</p>}</form>
+ {[schedules.error,trips.error,gen.error,status.error].filter(Boolean).map((e,i)=><p key={i} className="tf-error">{errorText(e)}</p>)}
+ <div className="tf-panel overflow-x-auto"><table className="tf-table"><thead><tr><th>Date</th><th>Departure</th><th>Stops</th><th>Status</th><th>Action</th></tr></thead><tbody>{trips.data?.map(t=><tr key={t.id}><td>{t.tripDate}</td><td>{t.departureTime}</td><td>{t.stops.map(s=>s.stationName).join(" → ")}</td><td>{t.status}</td><td>{!["COMPLETED","CANCELLED"].includes(t.status)&&<select className="tf-input" value={t.status} onChange={e=>status.mutate({id:t.id,status:e.target.value})}>{[t.status,...(t.status==="IN_PROGRESS"?["COMPLETED","CANCELLED"]:t.status==="DELAYED"?["IN_PROGRESS","CANCELLED"]:["IN_PROGRESS","DELAYED","CANCELLED"])].map(s=><option key={s}>{s}</option>)}</select>}</td></tr>)}</tbody></table></div></div>;
+}

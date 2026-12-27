@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: ${AUTH_DB_URL:jdbc:postgresql://localhost:5433/transitflow_auth}
+    username: ${AUTH_DB_USER:transitflow}
+    password: ${AUTH_DB_PASSWORD}
+  flyway:
+    enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+security:
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64}
+    access-token-expiration: 900
+bootstrap:
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
+server:
+  port: 8082
+  error:
+    include-message: always

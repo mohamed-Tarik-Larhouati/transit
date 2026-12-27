@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: transport-service
+  datasource:
+    url: ${TRANSPORT_DB_URL:jdbc:postgresql://localhost:5434/transitflow_transport}
+    username: ${TRANSPORT_DB_USER:transitflow}
+    password: ${TRANSPORT_DB_PASSWORD}
+  flyway:
+    enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD}
+      timeout: 2s
+security:
+  jwt:
+    secret-base64: ${JWT_SECRET_BASE64}
+services:
+  auth-url: ${AUTH_SERVICE_URL:http://localhost:8082}
+booking:
+  fare-per-segment: ${FARE_PER_SEGMENT:40.00}
+server:
+  port: 8081
+  error:
+    include-message: always
